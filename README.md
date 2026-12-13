@@ -1,19 +1,17 @@
 <div align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=700&size=45&pause=1000&color=00C853&center=true&vCenter=true&width=800&lines=hello+world" alt="Animated Typing Header" />
-</div>
 
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Lagmator22/Lagmator22/output/github-contribution-grid-snake-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Lagmator22/Lagmator22/output/github-contribution-grid-snake.svg">
-    <img alt="github contribution grid snake animation" src="https://raw.githubusercontent.com/Lagmator22/Lagmator22/output/github-contribution-grid-snake.svg">
-  </picture>
-</div>
+<img src="banner/pixel-hero.webp" alt="Gurman Singh, systems programmer working on local AI inference. Pixel monsters for OVAT, OvaSearch and Lisper." width="840">
+
+<img src="https://raw.githubusercontent.com/Lagmator22/Lagmator22/pixel-output/pixel-card.webp" alt="Projects OVAT, OvaSearch and Lisper, work merged into LLVM, OpenVINO, Swift and hls4ml, the Holopin badges and the stack: C++, Python, OpenVINO, CMake, Git, Linux." width="840">
+
+<img src="https://raw.githubusercontent.com/Lagmator22/Lagmator22/pixel-output/pixel-snake.webp" alt="A pixel snake eating the last year of GitHub contributions, one day per cell." width="840">
 
 <p align="center">
   <a href="https://www.linkedin.com/in/gurman-s-3002a1252/">LinkedIn</a> |
   <a href="https://discordapp.com/users/787266956449153024">Discord</a>
 </p>
+
+</div>
 
 ---
 
@@ -41,16 +39,14 @@ I'm passionate about bypassing high-level abstractions to achieve native compute
 
 ---
 
-### <img src="./glowing-stats.svg" width="28" height="28" align="center" /> GitHub Stats & Languages
 <div align="center">
-  <img src="https://github-readme-stats-anuraghazra1.vercel.app/api?username=Lagmator22&show_icons=true&theme=radical&hide_border=true&bg_color=0D1117" alt="Lagmator22's GitHub stats" height="192"/>
-  <img src="https://github-readme-stats-anuraghazra1.vercel.app/api/top-langs/?username=Lagmator22&layout=donut&theme=radical&hide_border=true&bg_color=0D1117" alt="Top Languages Donut Chart" height="192"/>
+
+<img src="https://raw.githubusercontent.com/Lagmator22/Lagmator22/pixel-output/pixel-stats.webp" alt="Trainer card with live GitHub numbers: commits in the last twelve months, merged pull requests in other repositories, repositories contributed to, stars, followers and top languages." width="840">
+
+<img src="https://raw.githubusercontent.com/Lagmator22/Lagmator22/pixel-output/pixel-badges.webp" alt="Badges, live from Holopin" width="840">
+
+<a href="https://holopin.io/@lagmator22">
+  <img src="https://holopin.me/lagmator22" alt="Holopin badges" width="840">
+</a>
+
 </div>
-
-
-### <img src="./glowing-badges.svg" width="28" height="28" align="center" /> Hacktoberfest & Open Source Badges
-<p align="center">
-  <a href="https://holopin.io/@lagmator22">
-    <img src="https://holopin.me/lagmator22" alt="Holopin Badges">
-  </a>
-</p>
