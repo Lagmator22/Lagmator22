@@ -11,7 +11,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
 page.on('pageerror', e => console.log('pageerror', e.message));
 await page.addInitScript(`window.DATA = ${JSON.stringify(data)};`);
-await page.goto(pathToFileURL(path.join(here, 'pages', pg)).href);
+const [pf, qs] = pg.split('?'); await page.goto(pathToFileURL(path.join(here, 'pages', pf)).href + (qs ? '?' + qs : ''));
 await page.waitForFunction('window.ready === true');
 const files = [];
 for (const [i, t] of ts.split(',').map(Number).entries()) {

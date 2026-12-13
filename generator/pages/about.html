@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<canvas id="stage"></canvas>
+<script src="common.js"></script>
+<script>
+const W = 280, T = 8;
+const ABOUT = [
+  [[['Hey! I\'m Gurman, a low-level systems programmer and AI developer.', '#f1ecff']]],
+  [[['I\'m passionate about bypassing high-level abstractions to achieve native compute performance through pristine C++ architecture and memory optimization.', '#d9d2ff']]],
+];
+let g, lines, H;
+function layout() {
+  const probe = setup(W, 40, {}), mw = 196;           // measuring context only
+  lines = ABOUT.map(p => wrapRuns(probe, p[0], FB, mw));
+  const n = lines.reduce((a, l) => a + l.length, 0);
+  H = 12 + 14 + n * 9 + 5 + 10;
+}
+function renderAt(t) {
+  t = ((t % T) + T) % T;
+  glowBG(g, t, T);
+  sparkles(g, t, T, 18, 11);
+  g.TX('ABOUT ME', 10, 8, FT, '#c9b8ff');
+  g.R(10, 19, 44, 1, '#6a49d6');
+  let y = 24;
+  lines.forEach((ln, pi) => { drawRuns(g, ln, 10, y, 9, FB); y += ln.length * 9 + 5; });
+  drawAuraOn((x, yy, w, h, c) => g.R(x, yy, w, h, c), 245, H / 2 + 2, 26, 22, t, T);
+  const bob = Math.floor(t / 0.75) % 2;
+  drawSprite(g, 'ovat', 229, Math.round(H / 2 - 14) - bob, 2, { blink: (t % 4) < 0.15 });
+  g.frame();
+}
+whenReady(() => { layout(); g = setup(W, H, { pos: 'mid' }); window.renderAt = renderAt; renderAt(0); });
+</script>

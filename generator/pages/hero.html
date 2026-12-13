@@ -1,0 +1,162 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:Silk;src:url(../fonts/silkscreen-400.woff2)}
+@font-face{font-family:Silk7;font-weight:700;src:url(../fonts/silkscreen-400.woff2)}
+@font-face{font-family:PS2P;src:url(../fonts/press-start-2p-400.woff2)}
+body{margin:0;background:#000}canvas{display:block}
+</style>
+<canvas id="stage" width="840" height="390"></canvas>
+<script>
+const S = 3, W = 280, H = 130, T = 9;
+const BG='#0f1012', PANEL='#17191c', LINE='#26282c', INK='#ecedea', INK2='#a4a7ad', GREEN='#4cc38a';
+const stage = document.getElementById('stage'), c = stage.getContext('2d');
+const SPR = {
+  ovat:{pal:{o:'#1b2a4e',b:'#5b8def',s:'#3e6bc4',h:'#a9c6ff',a:'#7cf5c4',d:'#16223f'},
+    rows:['.......a','.......o','..oooooo','.obhhbbb','.obbbbbb','oobddddd','oobdaadd','oobdaadd','.obddddd','.osbbbbb','..oooooo','.oobbbbb','obobhbbb','oo.obbbb','...ossss','...ooo.o'],blink:{6:'oobddddd'}},
+  ovasearch:{pal:{o:'#2a1b52',b:'#8e6be8',s:'#6a49c2',h:'#c4b0fa',a:'#ffb23e',w:'#ffffff',p:'#1c1233'},
+    rows:['........','.oo.....','.obooooo','.obbbbbb','.oooooob','.owwwwob','.owppwoa','.owppwoa','.owwwwob','.oooooob','.obbhbhb','.obhbhbh','.osbhbhb','..osssss','...ooooo','....aa..'],blink:{5:'.ohhhhob',6:'.ohhhhoa',7:'.ooooooa',8:'.ohhhhob'}},
+  lisper:{pal:{o:'#0e3b36',b:'#2fbfa5',s:'#1e9482',h:'#8de8d4',a:'#ff8fa3',w:'#ffffff',p:'#0b2b27'},
+    rows:['..oo....','.obbo...','.obao...','.obao...','.obao...','.obboooo','.obhbbbb','.obbbbbb','.obwwbbb','.obwpbbb','.obbbbba','.oabbbbo','.obbbbbb','..osbbbb','...ossss','....oooo'],blink:{8:'.obbbbbb',9:'.oboobbb'}},
+};
+const MON = [
+  {key:'ovat', name:'OVAT', cx:56, acc:'#b388ff', l1:['OVAT',' used ONE YAML FILE!'], l2:'11 s on arc gpu, 19 s on cpu.'},
+  {key:'ovasearch', name:'OVASEARCH', cx:140, acc:'#ffb23e', l1:['OVASEARCH',' used RETRIEVE!'], l2:'6 ms median, native c++.'},
+  {key:'lisper', name:'LISPER', cx:224, acc:'#ff8fa3', l1:['LISPER',' used TRANSCRIBE!'], l2:'whisper.cpp, fully on-device.'},
+];
+
+// OVAT's aura: a dithered purple glow that breathes, with four sparks orbiting it
+const AURA = { deep: '#6a49c2', mid: '#a37bff', light: '#e0d4ff' };
+function drawAuraOn(R, cx, cy, rx, ry, t, T) {
+  const pulse = [1, 1.06, 1.12, 1.06][Math.floor(t / 0.5) % 4];
+  const bay = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const ax = rx * pulse, ay = ry * pulse;
+  for (let y = Math.floor(cy - ay); y <= Math.ceil(cy + ay); y++) for (let x = Math.floor(cx - ax); x <= Math.ceil(cx + ax); x++) {
+    const d = Math.sqrt(Math.pow((x - cx) / ax, 2) + Math.pow((y - cy) / ay, 2)); if (d >= 1) continue;
+    const lvl = 1 - d, th = bay[((y & 3) * 4) + (x & 3)] / 16;
+    if (lvl > th * 0.9) R(x, y, 1, 1, lvl > 0.62 ? 'rgba(163,123,255,0.42)' : (lvl > 0.3 ? 'rgba(106,73,194,0.38)' : 'rgba(106,73,194,0.22)'));
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = 2 * Math.PI * (2 * t / T + i / 4);
+    const px = cx + Math.cos(a) * (rx * 0.95), py = cy + Math.sin(a) * (ry * 0.55);
+    R(px, py, 1, 1, AURA.light); R(px - Math.cos(a) * 2, py - Math.sin(a) * 1.2, 1, 1, AURA.mid);
+  }
+}
+const mirror = r => r + r.split('').reverse().join('');
+function R(x,y,w,h,col,ctx=c){ctx.fillStyle=col;ctx.fillRect(Math.round(x)*S,Math.round(y)*S,w*S,h*S)}
+function MW(str,font){c.font=font;return c.measureText(str).width/S}
+function TX(str,x,y,font,col,ctx=c){ctx.font=font;ctx.fillStyle=col;ctx.textBaseline='top';ctx.fillText(str,Math.round(x)*S,Math.round(y)*S)}
+const F8='24px Silk', FT='24px PS2P';
+function drawSprite(key,x0,y0,cell,{white=false,blink=false}={}){
+  const d=SPR[key];
+  d.rows.forEach((row,ry)=>{
+    if(blink && d.blink[ry]) row=d.blink[ry];
+    const full=mirror(row);
+    for(let x=0;x<16;x++){const ch=full[x]; if(ch==='.') continue; R(x0+x*cell,y0+ry*cell,cell,cell,white?'#ffffff':d.pal[ch]);}
+  });
+}
+// ---- static layers (sky, platforms) cached
+const bayer=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+const skyLv=['#0f1012','#121417','#15171a','#181b1f','#1c2024','#20262b'];
+const bg=document.createElement('canvas');bg.width=840;bg.height=390;const bx=bg.getContext('2d');
+function buildBG(){
+  R(0,0,W,H,BG,bx);
+  for(let y=26;y<84;y++){
+    const k=(y-26)/58;           // 0 top .. 1 horizon
+    const lv=k*(skyLv.length-1); const lo=Math.floor(lv), fr=lv-lo;
+    for(let x=0;x<W;x++){
+      const th=bayer[(y&3)*4+(x&3)]/16;
+      R(x,y,1,1,skyLv[Math.min(skyLv.length-1,lo+(fr>th?1:0))],bx);
+    }
+  }
+  // distant skyline of server towers
+  let sx=0, sd=11;
+  const sr=()=>{sd=(sd*1103515245+12345)&0x7fffffff;return sd/0x7fffffff};
+  while(sx<W){
+    const bw=6+Math.floor(sr()*9), bh=8+Math.floor(sr()*20);
+    R(sx,84-bh,bw,bh,'#101215',bx); R(sx,84-bh,bw,1,'#15181c',bx);
+    for(let wy=84-bh+3;wy<82;wy+=4) for(let wx=sx+1;wx<sx+bw-1;wx+=3) if(sr()>0.72) R(wx,wy,1,1,sr()>0.5?'#2c3a36':'#2a2f36',bx);
+    sx+=bw+Math.floor(sr()*3);
+  }
+  // ground band
+  R(0,84,W,46,'#0b0c0e',bx);
+  for(let x=0;x<W;x+=2) R(x,84,1,1,LINE,bx);
+  // platforms
+  MON.forEach(m=>{
+    for(let r=0;r<7;r++){
+      const hw=Math.round(22*Math.sqrt(1-Math.pow((r-3)/3.6,2)));
+      R(m.cx-hw,74+r,hw*2,1,r<2?'#2c3036':(r<5?'#1e2125':'#15171a'),bx);
+    }
+    R(m.cx-20,74,40,1,'#363b42',bx);
+  });
+}
+// stars
+let seed=7;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+const stars=Array.from({length:30},()=>({x:Math.floor(rnd()*W),y:28+Math.floor(rnd()*44),k:1+Math.floor(rnd()*3),p:rnd(),big:rnd()>.82}));
+// sparkle particles (deterministic)
+const spk=Array.from({length:10},(_,i)=>({a:(i/10)*Math.PI*2+0.3,v:14+((i*7)%5)*3}));
+const hopY=[0,3,5,6,5,3,0];
+function typed(m,n){const full=m.l1[0]+m.l1[1]+'\n'+m.l2; return full.slice(0,Math.max(0,Math.min(full.length,Math.floor(n))));}
+function renderAt(t){
+  t=((t%T)+T)%T;
+  c.imageSmoothingEnabled=false;
+  c.drawImage(bg,0,0);
+  // stars
+  stars.forEach(s=>{
+    const b=0.5+0.5*Math.sin(2*Math.PI*(s.k*t/T+s.p));
+    const col=b>.75?INK:(b>.4?'#7d828b':'#3c4047');
+    R(s.x,s.y,1,1,col); if(s.big&&b>.75){R(s.x-1,s.y,1,1,'#7d828b');R(s.x+1,s.y,1,1,'#7d828b');R(s.x,s.y-1,1,1,'#7d828b');R(s.x,s.y+1,1,1,'#7d828b');}
+  });
+  const seg=Math.floor(t/3)%3, lt=t%3;
+  // header
+  TX('GURMAN SINGH',8,6,FT,INK);
+  TX('systems programmer / local ai inference',8,17,F8,INK2);
+  TX('LAGMATOR22',W-8-MW('LAGMATOR22',F8),6,F8,GREEN);
+  // monsters
+  MON.forEach((m,i)=>{
+    const act=i===seg;
+    let off=0, flash=false;
+    if(act&&lt>=0.5&&lt<1.1){off=hopY[Math.min(6,Math.floor((lt-0.5)/0.6*7))];}
+    if(act&&lt>=0.78&&lt<0.9) flash=true;
+    const bob=Math.floor((t+i*0.25)/0.75)%2===0?0:1;
+    const blinkT=((t+i*1.5)%4.5)<0.15;
+    const feet=75;
+    // shadow squash
+    if(m.key==='ovat') drawAuraOn((x,y,w,h,col)=>R(x,y,w,h,col), m.cx, feet-17, 27, 24, t, T);
+    drawSprite(m.key,m.cx-16,feet-32-bob-off,2,{white:flash,blink:blinkT});
+    // active rim light on platform
+    if(act){ for(let x=-18;x<=18;x+=2) R(m.cx+x,74,1,1,m.acc); }
+    // nameplate
+    const nw=Math.round(MW(m.name,F8))+6, nx=Math.round(m.cx-nw/2);
+    R(nx,86,nw,9,act?m.acc:PANEL); if(!act){R(nx,86,nw,1,LINE);R(nx,94,nw,1,LINE);R(nx,86,1,9,LINE);R(nx+nw-1,86,1,9,LINE);}
+    TX(m.name,nx+3,87,F8,act?BG:INK2);
+    // cursor + sparkles
+    if(act){
+      const cy=40+((Math.floor(t/0.5)%2)?2:0);
+      R(m.cx-2,cy,5,1,m.acc);R(m.cx-1,cy+1,3,1,m.acc);R(m.cx,cy+2,1,1,m.acc);
+      if(lt>=0.8&&lt<1.6){
+        const p=(lt-0.8)/0.8;
+        spk.forEach(q=>{ const r=q.v*p*0.9; const px=m.cx+Math.cos(q.a)*r, py=58-Math.sin(q.a)*r*0.7;
+          const sz=p<.5?2:1; R(px,py,sz,sz,p>.75?INK2:m.acc); });
+      }
+    }
+  });
+  // dialog
+  const m=MON[seg];
+  R(4,98,W-8,28,PANEL); 
+  R(5,97,W-10,1,INK2);R(5,126,W-10,1,INK2);R(3,99,1,26,INK2);R(W-4,99,1,26,INK2);
+  R(5,98,W-10,1,LINE);R(5,125,W-10,1,LINE);R(4,99,1,26,LINE);R(W-5,99,1,26,LINE);
+  const n=(lt-0.35)*26;
+  const txt=typed(m,n); const [a,b]=txt.split('\n');
+  const nm=m.l1[0];
+  if(a.length<=nm.length){ TX(a,10,103,F8,m.acc); }
+  else { TX(nm,10,103,F8,m.acc); TX(a.slice(nm.length),10+MW(nm,F8),103,F8,INK); }
+  if(b!==undefined) TX(b,10,114,F8,INK2);
+  const done=n>=(m.l1[0].length+m.l1[1].length+1+m.l2.length);
+  if(done&&Math.floor(t*3)%2===0){ R(W-14,119,5,1,GREEN);R(W-13,120,3,1,GREEN);R(W-12,121,1,1,GREEN); }
+  // frame + scanlines
+  R(0,0,W,1,LINE);R(0,0,1,H,LINE);R(W-1,0,1,H,LINE);
+  c.fillStyle='rgba(0,0,0,0.13)'; for(let y=2;y<H*S;y+=3) c.fillRect(0,y,W*S,1);
+}
+buildBG();
+(async()=>{await Promise.all([document.fonts.load('24px Silk'),document.fonts.load('24px PS2P')]);await document.fonts.ready;renderAt(0);window.renderAt=renderAt;window.ready=true;})();
+</script>

@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<canvas id="stage"></canvas>
+<script src="common.js"></script>
+<script>
+const W = 280, H = 34, T = 8;
+let g;
+const M = [['LLVM', '#4cc38a', 0], ['OPENVINO', '#5b8def', 1], ['SWIFT', '#ffb23e', 2], ['HLS4ML (CO)', '#d670ca', 3]];
+function renderAt(t) {
+  t = ((t % T) + T) % T;
+  g.R(0, 0, W, H, PAL.PANEL);
+  g.TX('MERGED INTO', 10, 6, F8, PAL.INK2);
+  let x = 10; const sel = Math.floor(t / 2) % M.length;
+  M.forEach(([n, col, sh], i) => {
+    const bob = (i === sel && Math.floor(t * 4) % 2) ? 1 : 0;
+    emblem(g, x, 17 - bob, sh, col); g.TX(n, x + 11, 18, F8, i === sel ? PAL.INK : PAL.INK2);
+    x += 11 + Math.round(g.MW(n, F8)) + 12;
+  });
+  g.frame();
+}
+whenReady(() => { g = setup(W, H, { pos: 'mid' }); window.renderAt = renderAt; renderAt(0); });
+</script>

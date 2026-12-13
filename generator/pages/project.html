@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<canvas id="stage"></canvas>
+<script src="common.js"></script>
+<script>
+const W = 280, T = 8, P = [
+  { key: 'ovat', name: 'OVAT', acc: '#c9b8ff', kind: 'AGENT TOOLKIT', stack: 'python / openvino / mcp', star: true,
+    desc: [['The OpenVINO Agentic Toolkit. Turn tool-calling agent boilerplate into ', '#d9d2ff'], ['ovat run workflow.yml', '#7cf5c4'], ['.', '#d9d2ff']] },
+  { key: 'ovasearch', name: 'OVASEARCH', acc: '#ffb23e', kind: 'RETRIEVAL ENGINE', stack: 'c++ / openvino genai / usearch',
+    desc: [['Localized AI search engine built from scratch in C++. Custom inference pipelines for AIPC & Cloud offloading.', '#d9d2ff']] },
+  { key: 'lisper', name: 'LISPER', acc: '#ff8fa3', kind: 'SPEECH TO TEXT', stack: 'c++ / whisper.cpp / imgui',
+    desc: [['Local transcription studio built with Whisper.cpp and C++. Optimized for bare-metal memory allocation.', '#d9d2ff']] },
+];
+const idx = +(new URLSearchParams(location.search).get('i') || 0), HEAD = idx < 0;   // i=-1 is the section header strip
+let g, p, lines, H;
+function layout() {
+  const probe = setup(W, 40, {});
+  if (HEAD) { H = 22; return; }
+  p = P[idx]; lines = wrapRuns(probe, p.desc, FB, 205);
+  H = Math.max(46, 8 + 10 + lines.length * 9 + 12 + 6);
+}
+function renderAt(t) {
+  t = ((t % T) + T) % T;
+  glowBG(g, t, T, { amp: 0.85 });
+  if (HEAD) { g.TX('FEATURED PROJECTS', 10, 7, FT, '#c9b8ff'); g.R(10, 17, 60, 1, '#6a49d6'); const s = 'TAP A ROW TO OPEN'; g.TX(s, W - 10 - g.MW(s, F8), 8, F8, '#8a86d4'); g.frame(); return; }
+  sparkles(g, t, T, 8, 20 + idx);
+  if (p.key === 'ovat') drawAuraOn((x, y, w, h, c) => g.R(x, y, w, h, c), 26, H / 2, 20, Math.min(20, H / 2 - 2), t, T);
+  const bob = Math.floor((t + idx * 0.25) / 0.75) % 2;
+  drawSprite(g, p.key, 10, Math.round(H / 2 - 16) - bob, 2, { blink: ((t + idx * 1.5) % 4) < 0.15 });
+  const nx = 50; let name = p.name; if (p.star) { g.R(nx, 8, 5, 1, '#ffe08a'); g.R(nx + 1, 7, 3, 3, '#ffe08a'); g.R(nx + 2, 6, 1, 5, '#ffe08a'); }
+  g.TX(name, nx + (p.star ? 8 : 0), 7, F8, p.acc);
+  const kw = g.MW(p.kind, F8) + 6; g.R(W - 10 - kw, 6, kw, 10, p.acc + '2e'); g.R(W - 10 - kw, 6, kw, 1, p.acc + '88'); g.R(W - 10 - kw, 15, kw, 1, p.acc + '88'); g.TX(p.kind, W - 7 - kw, 7, F8, p.acc);
+  drawRuns(g, lines, nx, 19, 9, FB);
+  g.TX(p.stack, nx, H - 14, F8, '#8a86d4');
+  const act = Math.floor(t / 1.5) % 2 === 0;           // a small cursor arrow that blinks, since the whole row is a link
+  if (act) { g.R(W - 14, H - 14, 1, 5, p.acc); g.R(W - 13, H - 13, 1, 3, p.acc); g.R(W - 12, H - 12, 1, 1, p.acc); }
+  g.frame();
+}
+whenReady(() => { layout(); g = setup(W, H, { pos: 'mid' }); window.renderAt = renderAt; renderAt(0); });
+</script>

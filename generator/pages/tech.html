@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<canvas id="stage"></canvas>
+<script src="common.js"></script>
+<script>
+const W = 280, H = 114, T = 8;
+let g;
+const D = window.DATA || { stats: {}, languages: [], generatedAt: '' }, st = D.stats;
+const ROWS = [['COMMITS, 12 MO', st.commitsThisYear], ['EXT. PRS MERGED', st.prsMergedElsewhere], ['REPOS CONTRIB.', st.reposContributedTo], ['STARS', st.stars], ['FOLLOWERS', st.followers]];
+const BAR = ['#5b8def', '#ffb23e', '#2fbfa5', '#8e6be8', '#ff8fa3'];
+const langs = D.languages.slice(0, 5), maxPct = Math.max(...langs.map(l => l.pct), 1);
+const STACK = [['C++', '#5b8def'], ['PYTHON', '#ffd43b'], ['OPENVINO', '#7cf5c4'], ['CMAKE', '#4a8de0'], ['GIT', '#f05032'], ['LINUX', '#fcc624']];
+function renderAt(t) {
+  t = ((t % T) + T) % T;
+  const { R, TX, MW } = g;
+  R(0, 0, W, H, PAL.PANEL);
+  TX('TECHNICAL CAPABILITIES', 8, 7, FT, PAL.INK);
+  R(8, 19, W - 16, 1, PAL.LINE);
+  const sel = Math.floor(t / 1.6) % ROWS.length;
+  ROWS.forEach(([label, v], i) => {
+    const y = 25 + i * 10, act = i === sel;
+    if (act) { R(8, y - 1, 124, 10, '#4cc38a22'); R(5, y + 2, 1, 5, PAL.GREEN); R(4, y + 3, 1, 3, PAL.GREEN); }
+    TX(label, 10, y, F8, act ? PAL.INK : PAL.INK2);
+    const val = String(v ?? 0), vw = MW(val, F8);
+    for (let x = 10 + Math.round(MW(label, F8)) + 4; x < 128 - vw - 3; x += 3) R(x, y + 6, 1, 1, PAL.LINE);
+    TX(val, 128 - vw, y, F8, act ? PAL.GREEN : PAL.INK);
+  });
+  R(138, 22, 1, 54, PAL.LINE);
+  TX('LANGUAGES', 146, 24, F8, PAL.INK2);
+  langs.forEach((l, i) => {
+    const y = 34 + i * 9; TX(l.name.toUpperCase().slice(0, 10), 146, y, F8, PAL.INK);
+    const bw = Math.max(1, Math.round(l.pct / maxPct * 40)), bx = 208;
+    R(bx, y + 1, 40, 5, '#111315'); R(bx, y + 1, bw, 5, BAR[i]); R(bx, y + 1, bw, 1, '#ffffff33');
+    const pc = l.pct < 10 ? l.pct.toFixed(1) + '%' : Math.round(l.pct) + '%'; TX(pc, 272 - MW(pc, F8), y, F8, PAL.INK2);
+  });
+  R(8, 79, W - 16, 1, PAL.LINE);
+  let x = 8; const hot = Math.floor(t / 0.8) % STACK.length;
+  STACK.forEach(([n, col], i) => { const w = Math.round(MW(n, F8)) + 8; R(x, 83, w, 11, i === hot ? col + '33' : PAL.BG); R(x, 83, w, 1, i === hot ? col : PAL.LINE); R(x, 93, w, 1, i === hot ? col : PAL.LINE); R(x, 83, 1, 11, i === hot ? col : PAL.LINE); R(x + w - 1, 83, 1, 11, i === hot ? col : PAL.LINE); R(x + 2, 87, 3, 3, col); TX(n, x + 6, 85, F8, i === hot ? PAL.INK : PAL.INK2); x += w + 2; });
+  TX(`UPDATED ${(D.generatedAt || '').slice(0, 10)}`, 8, 100, F8, PAL.INK2);
+  const bob = Math.floor(t / 0.75) % 2; drawSprite(g, 'lisper', W - 24, 94 - bob, 1, { blink: (t % 4) < 0.15 });
+  g.frame();
+}
+whenReady(() => { g = setup(W, H, { pos: 'mid' }); window.renderAt = renderAt; renderAt(0); });
+</script>
