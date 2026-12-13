@@ -1,0 +1,64 @@
+<!doctype html><meta charset="utf-8">
+<style>@font-face{font-family:Silk;src:url(../fonts/silkscreen-400.woff2)}@font-face{font-family:PS2P;src:url(../fonts/press-start-2p-400.woff2)}body{margin:0;background:#000}canvas{display:block}</style>
+<canvas id="stage"></canvas>
+<script src="common.js"></script>
+<script>
+const W = 280, H = 92, T = 20, TE = 16, TR = 17.6;
+const g = setup(W, H), { R, TX, MW } = g;
+const D = window.DATA || { calendar: { total: 0, weeks: [] } };
+const LEVEL = { NONE: '#1b1e22', FIRST_QUARTILE: '#1f4a38', SECOND_QUARTILE: '#2c7a56', THIRD_QUARTILE: '#4cc38a', FOURTH_QUARTILE: '#b8f2d6' };
+const EATEN = '#131518';
+const weeks = D.calendar.weeks, NC = weeks.length;
+const X0 = Math.round((W - NC * 5 + 1) / 2), Y0 = 30;
+// grid and the walking order: down one column, up the next
+const cell = []; for (let w = 0; w < NC; w++) { cell[w] = []; for (const d of weeks[w]) cell[w][d.weekday] = d; }
+const path = [];
+for (let w = 0; w < NC; w++) { const rows = [...Array(7).keys()]; if (w % 2) rows.reverse(); for (const r of rows) if (cell[w][r]) path.push({ col: w, row: r, d: cell[w][r] }); }
+const N = path.length, last = path[N - 1];
+const idxOf = new Map(path.map((p, i) => [p.col * 7 + p.row, i]));
+const pos = i => i < N ? path[i] : { col: last.col + (i - N + 1), row: last.row };
+const L = 7;
+const BODY = ['#7cf5c4', '#a9c6ff', '#8db4f7', '#6f9bef', '#5b8def', '#4a7ad6', '#3e6bc4'];
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+let prevM = -1; const monthLabels = [];
+weeks.forEach((wk, w) => { const m = new Date(wk[0].date + 'T00:00:00Z').getUTCMonth(); if (m !== prevM && w < NC - 2) { monthLabels.push([w, MONTHS[m]]); } prevM = m; });
+for (let i = monthLabels.length - 2; i >= 0; i--) { if (monthLabels[i + 1][0] - monthLabels[i][0] < 4) monthLabels.splice(i, 1); }
+const speed = N / TE; // cells per second
+function renderAt(t) {
+  t = ((t % T) + T) % T;
+  R(0, 0, W, H, PAL.BG);
+  g.box(2, 2, W - 4, H - 4, PAL.PANEL, PAL.LINE);
+  TX('CONTRIBUTIONS', 8, 7, FT, PAL.INK);
+  const tot = `${D.calendar.total} IN THE LAST YEAR`; TX(tot, W - 8 - MW(tot, F8), 8, F8, PAL.GREEN);
+  monthLabels.forEach(([w, m]) => TX(m, X0 + w * 5, 20, F8, PAL.INK2));
+  const hi = t < TE + 6 ? Math.floor(t * speed) : N + 999;   // head index; the tail keeps walking off the grid after the last cell
+  let score = 0;
+  for (let w = 0; w < NC; w++) for (let r = 0; r < 7; r++) {
+    const d = cell[w][r]; if (!d) continue;
+    const i = idxOf.get(w * 7 + r); const regrown = t >= TR + (w / NC) * 1.8;
+    let col = LEVEL[d.level] || LEVEL.NONE;
+    if (d.count > 0 && i <= hi && t < TR + (w / NC) * 1.8) { col = EATEN; }
+    if (d.count > 0 && i < hi && t < TE + 2) score += d.count;
+    if (d.count > 0 && i === hi && t < TE) col = '#ffffff';
+    if (regrown && t < TR + (w / NC) * 1.8 + 0.12) col = LEVEL[d.level];
+    R(X0 + w * 5, Y0 + r * 5, 4, 4, col);
+  }
+  if (t >= TR) score = 0; else if (t >= TE) score = D.calendar.total;
+  // the snake
+  if (t < TR) for (let k = L - 1; k >= 0; k--) {
+    const idx = hi - k; if (idx < 0) continue; const p = pos(idx); const x = X0 + p.col * 5; if (x > W - 6) continue;
+    R(x, Y0 + p.row * 5, 4, 4, BODY[k]);
+    if (k === 0) { R(x + 1, Y0 + p.row * 5 + 1, 1, 1, '#16223f'); R(x + 3 - 1, Y0 + p.row * 5 + 1, 1, 1, '#16223f'); }
+  }
+  // footer: sprite, score, legend
+  const bob = Math.floor(t / 0.75) % 2;
+  drawAuraOn((x, y, w, h, col) => R(x, y, w, h, col), 16, 77, 10, 9, t, T);
+  drawSprite(g, 'ovat', 8, 69 - bob, 1, { blink: (t % 4) < 0.15 });
+  TX('SCORE', 28, 73, F8, PAL.INK2); TX(String(Math.min(score, D.calendar.total)).padStart(4, '0'), 28 + MW('SCORE ', F8), 73, F8, PAL.GREEN);
+  const lg = ['NONE', 'FIRST_QUARTILE', 'SECOND_QUARTILE', 'THIRD_QUARTILE', 'FOURTH_QUARTILE'];
+  const lx = W - 8 - 5 * 6 - MW('MORE', F8) - 4; TX('LESS', lx - MW('LESS', F8) - 4, 73, F8, PAL.INK2);
+  lg.forEach((k, j) => R(lx + j * 6, 74, 5, 5, LEVEL[k])); TX('MORE', lx + 5 * 6 + 3, 73, F8, PAL.INK2);
+  g.frame();
+}
+whenReady(() => { window.renderAt = renderAt; renderAt(0); });
+</script>

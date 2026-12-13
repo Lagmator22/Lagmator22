@@ -1,0 +1,7 @@
+{
+  "name": "profile-pixel-generator",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node fetch-data.mjs && node render.mjs" },
+  "dependencies": { "playwright-core": "1.66.0" }
+}

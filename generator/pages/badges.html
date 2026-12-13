@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8">
+<style>@font-face{font-family:Silk;src:url(../fonts/silkscreen-400.woff2)}@font-face{font-family:PS2P;src:url(../fonts/press-start-2p-400.woff2)}body{margin:0;background:#000}canvas{display:block}</style>
+<canvas id="stage"></canvas>
+<script src="common.js"></script>
+<script>
+const W = 280, H = 22, T = 4;
+const g = setup(W, H), { R, TX, MW } = g;
+function renderAt(t) {
+  t = ((t % T) + T) % T;
+  R(0, 0, W, H, PAL.PANEL);
+  TX('BADGES', 8, 7, FT, PAL.INK);
+  const s = 'LIVE FROM HOLOPIN'; TX(s, W - 8 - MW(s, F8) - 22, 8, F8, PAL.INK2);
+  drawSprite(g, 'ovasearch', W - 20, 3, 1, { blink: (t % 4) < 0.2 });
+  R(8, H - 3, 60, 1, PAL.GREEN);
+  g.frame();
+}
+whenReady(() => { window.renderAt = renderAt; renderAt(0); });
+</script>

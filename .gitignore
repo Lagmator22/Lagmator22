@@ -1,0 +1,9 @@
+generator/node_modules/
+generator/.frames/
+generator/data.json
+generator/holopin.png
+# generated on a schedule and published to the pixel-output branch
+banner/pixel-snake.webp
+banner/pixel-stats.webp
+banner/pixel-card.webp
+banner/pixel-badges.webp
